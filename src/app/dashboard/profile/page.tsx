@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCrmStore } from '@/hooks/useCrmStore';
 import { initials } from '@/lib/format';
 import { StatusPill } from '@/components/ui/StatusPill';
+import { supabase } from '@/lib/supabase';
 
 const AUTH_STATES = ['Login', 'Verify email', 'Reset password', 'MFA', 'Session expired'] as const;
 
@@ -68,6 +69,17 @@ export default function ProfilePage() {
             onSubmit={(e) => {
               e.preventDefault();
               updateProfile(name, email, mfaPreference);
+              supabase.auth.getUser().then(({ data }) => {
+                if (data.user) {
+                  supabase.from('profiles').upsert({
+                    id: data.user.id,
+                    full_name: name,
+                    email,
+                    mfa_preference: mfaPreference,
+                    updated_at: new Date().toISOString(),
+                  });
+                }
+              });
             }}
             className="mt-5 space-y-4"
           >
@@ -108,6 +120,16 @@ export default function ProfilePage() {
                 className="min-h-10 rounded-[8px] bg-[#196d5b] px-5 font-semibold text-white hover:bg-[#115343]"
               >
                 Save profile
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await supabase.auth.signOut();
+                  window.location.href = '/login';
+                }}
+                className="ml-3 min-h-10 rounded-[8px] border border-[#e4e9ea] px-4 font-semibold text-[#b42318] hover:bg-red-50"
+              >
+                Sign out
               </button>
             </div>
           </form>

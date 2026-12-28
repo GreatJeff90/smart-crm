@@ -1,13 +1,73 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { CrmProvider, useCrmStore } from '@/hooks/useCrmStore';
 import { Sidebar } from '@/components/shell/Sidebar';
 import { Topbar } from '@/components/shell/Topbar';
 import { MobileNav } from '@/components/shell/MobileNav';
+import { supabase } from '@/lib/supabase';
 
 function DashboardShell({ children }: { children: React.ReactNode }) {
-  const { activeBrand, db, ready, error, toastMessage } = useCrmStore();
+  const router = useRouter();
+  const { activeBrand, db, ready, error, toastMessage, updateProfile } = useCrmStore();
+  const [authChecked, setAuthChecked] = useState(false);
   const activeCount = db.businesses.filter((b) => !b.archived).length;
+
+  useEffect(() => {
+    let active = true;
+
+    async function syncAuth() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!active) return;
+
+      if (!session) {
+        router.replace('/login');
+        return;
+      }
+
+      const user = session.user;
+      const { data: profileRow } = await supabase
+        .from('profiles')
+        .select('full_name, email, mfa_preference')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (!active) return;
+
+      const resolvedName =
+        profileRow?.full_name ||
+        (user.user_metadata?.full_name as string | undefined) ||
+        user.email?.split('@')[0] ||
+        'Workspace Owner';
+      const resolvedEmail = profileRow?.email || user.email || '';
+      const resolvedMfa = Boolean(profileRow?.mfa_preference);
+
+      if (
+        db.profile.name !== resolvedName ||
+        db.profile.email !== resolvedEmail ||
+        db.profile.mfaPreference !== resolvedMfa
+      ) {
+        updateProfile(resolvedName, resolvedEmail, resolvedMfa);
+      }
+
+      setAuthChecked(true);
+    }
+
+    syncAuth();
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) router.replace('/login');
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [router]);
 
   if (error) {
     return (
@@ -15,6 +75,14 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         <h1 className="text-xl font-semibold text-[#172c32]">Unable to open Smart CRM</h1>
         <p className="mt-2 text-sm text-[#72838a]">{error}</p>
       </main>
+    );
+  }
+
+  if (!authChecked) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[#f6f8fa] text-sm text-[#72838a]">
+        Checking session...
+      </div>
     );
   }
 
@@ -36,8 +104,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           <footer className="mt-8 flex flex-wrap justify-between gap-2 text-[10px] text-[#9ba7ab]">
             <span>Smart CRM · Product scope v1.0</span>
             <span>
-              Browser storage · {activeCount} active brand{activeCount === 1 ? '' : 's'} ·{' '}
-              {activeBrand.timezone}
+              {activeCount} active brand{activeCount === 1 ? '' : 's'} · {activeBrand.timezone}
             </span>
           </footer>
         </main>

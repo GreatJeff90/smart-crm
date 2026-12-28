@@ -36,10 +36,10 @@ export function Navbar() {
         </nav>
 
         <Link
-          href="/dashboard"
+          href="/login"
           className="hidden rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#121010] transition-colors hover:bg-[#f5d351] md:inline-flex"
         >
-          Open Dashboard
+          Log in
         </Link>
 
         <button
@@ -66,11 +66,11 @@ export function Navbar() {
               </Link>
             ))}
             <Link
-              href="/dashboard"
+              href="/login"
               onClick={() => setOpen(false)}
               className="mt-1 rounded-full bg-[#121010] px-4 py-2.5 text-center text-sm font-semibold text-white"
             >
-              Open Dashboard
+              Log in
             </Link>
           </div>
         </div>
