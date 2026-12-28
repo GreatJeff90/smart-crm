@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  BarChart3,
   Bell,
   CheckSquare,
   Contact,
@@ -12,7 +13,6 @@ import {
   LayoutGrid,
   Link2,
   Settings,
-  BarChart3,
   Zap,
 } from 'lucide-react';
 import { NAV_ITEMS } from '@/lib/constants';
@@ -85,17 +85,22 @@ export function Sidebar() {
 
       <div className="mt-auto border-t border-[#345155] pt-4">
         <div className="flex items-center gap-2.5">
-          <div className="grid h-[33px] w-[33px] shrink-0 place-items-center rounded-full bg-[#e5efdf] text-[11px] font-semibold text-[#42604a]">
-            {initials(db.profile.name)}
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-xs font-medium text-white">{db.profile.name}</p>
-            <span className="block text-[10px] text-[#8ba5a8]">Workspace owner · Preview</span>
-          </div>
+          <Link
+            href="/dashboard/profile"
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[7px] p-1 transition-colors hover:bg-[#214646]"
+          >
+            <div className="grid h-[33px] w-[33px] shrink-0 place-items-center rounded-full bg-[#e5efdf] text-[11px] font-semibold text-[#42604a]">
+              {initials(db.profile.name)}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-medium text-white">{db.profile.name}</p>
+              <span className="block text-[10px] text-[#8ba5a8]">Workspace owner</span>
+            </div>
+          </Link>
           <Link
             href="/dashboard/notifications"
             aria-label="Notifications"
-            className="ml-auto rounded-[7px] p-1.5 text-[#a9c1c2] hover:bg-[#214646] hover:text-white"
+            className="rounded-[7px] p-1.5 text-[#a9c1c2] hover:bg-[#214646] hover:text-white"
           >
             <Bell className="h-4 w-4" strokeWidth={1.6} />
           </Link>

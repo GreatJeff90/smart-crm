@@ -15,9 +15,13 @@ export function Topbar() {
   const { db, bag, searchQuery, setSearchQuery } = useCrmStore();
 
   const currentNav =
-    NAV_ITEMS.find((item) =>
-      item.href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(item.href),
-    )?.label || 'Overview';
+    pathname.startsWith('/dashboard/profile')
+      ? 'Owner profile'
+      : pathname.startsWith('/dashboard/notifications')
+        ? 'Notifications'
+        : NAV_ITEMS.find((item) =>
+            item.href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(item.href),
+          )?.label || 'Overview';
 
   const unreadCount = bag.notifications.filter((n) => !n.read).length;
 
@@ -59,9 +63,13 @@ export function Topbar() {
           {unreadCount > 0 && <span>{unreadCount}</span>}
         </Link>
 
-        <div className="hidden h-[33px] w-[33px] place-items-center rounded-full bg-[#e5efdf] text-[11px] font-semibold text-[#42604a] sm:grid">
+        <Link
+          href="/dashboard/profile"
+          aria-label="Owner profile"
+          className="hidden h-[33px] w-[33px] place-items-center rounded-full bg-[#e5efdf] text-[11px] font-semibold text-[#42604a] sm:grid"
+        >
           {initials(db.profile.name)}
-        </div>
+        </Link>
       </div>
     </header>
   );
