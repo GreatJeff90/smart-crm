@@ -54,6 +54,33 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         updateProfile(resolvedName, resolvedEmail, resolvedMfa);
       }
 
+      // Sync the default brand name to the signed-in user's name
+      try {
+        const storageKey = Object.keys(localStorage).find((k) =>
+          k.toLowerCase().includes("smart") || k.toLowerCase().includes("crm")
+        );
+        if (storageKey) {
+          const parsed = JSON.parse(localStorage.getItem(storageKey) || "{}");
+          if (Array.isArray(parsed.businesses)) {
+            let changed = false;
+            parsed.businesses = parsed.businesses.map((b: { name?: string; [key: string]: unknown }) => {
+              if (b.name === "Godfred Godwin Consults" && resolvedName) {
+                changed = true;
+                return { ...b, name: resolvedName };
+              }
+              return b;
+            });
+            if (changed) {
+              localStorage.setItem(storageKey, JSON.stringify(parsed));
+              window.location.reload();
+              return;
+            }
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+
       setAuthChecked(true);
     }
 
