@@ -18,70 +18,74 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
     let active = true;
 
     async function syncAuth() {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!active) return;
-
-      if (!session) {
-        router.replace('/login');
-        return;
-      }
-
-      const user = session.user;
-      const { data: profileRow } = await supabase
-        .from('profiles')
-        .select('full_name, email, mfa_preference')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      if (!active) return;
-
-      const resolvedName =
-        profileRow?.full_name ||
-        (user.user_metadata?.full_name as string | undefined) ||
-        user.email?.split('@')[0] ||
-        'Workspace Owner';
-      const resolvedEmail = profileRow?.email || user.email || '';
-      const resolvedMfa = Boolean(profileRow?.mfa_preference);
-
-      if (
-        db.profile.name !== resolvedName ||
-        db.profile.email !== resolvedEmail ||
-        db.profile.mfaPreference !== resolvedMfa
-      ) {
-        updateProfile(resolvedName, resolvedEmail, resolvedMfa);
-      }
-
-      // Sync the default brand name to the signed-in user's name
       try {
-        const storageKey = Object.keys(localStorage).find((k) =>
-          k.toLowerCase().includes("smart") || k.toLowerCase().includes("crm")
-        );
-        if (storageKey) {
-          const parsed = JSON.parse(localStorage.getItem(storageKey) || "{}");
-          if (Array.isArray(parsed.businesses)) {
-            let changed = false;
-            parsed.businesses = parsed.businesses.map((b: { name?: string; [key: string]: unknown }) => {
-              if (b.name === "Godfred Godwin Consults" && resolvedName) {
-                changed = true;
-                return { ...b, name: resolvedName };
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!active) return;
+
+        if (!session) {
+          router.replace('/login');
+          return;
+        }
+
+        const user = session.user;
+        const { data: profileRow } = await supabase
+          .from('profiles')
+          .select('full_name, email, mfa_preference')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (!active) return;
+
+        const resolvedName =
+          profileRow?.full_name ||
+          (user.user_metadata?.full_name as string | undefined) ||
+          user.email?.split('@')[0] ||
+          'Workspace Owner';
+        const resolvedEmail = profileRow?.email || user.email || '';
+        const resolvedMfa = Boolean(profileRow?.mfa_preference);
+
+        if (
+          db.profile.name !== resolvedName ||
+          db.profile.email !== resolvedEmail ||
+          db.profile.mfaPreference !== resolvedMfa
+        ) {
+          updateProfile(resolvedName, resolvedEmail, resolvedMfa);
+        }
+
+        // Rename default brand once without triggering a reload loop
+        try {
+          const storageKey = Object.keys(localStorage).find(
+            (k) => k.toLowerCase().includes('smart') || k.toLowerCase().includes('crm'),
+          );
+          if (storageKey && resolvedName) {
+            const parsed = JSON.parse(localStorage.getItem(storageKey) || '{}');
+            if (Array.isArray(parsed.businesses)) {
+              let changed = false;
+              parsed.businesses = parsed.businesses.map(
+                (b: { name?: string; [key: string]: unknown }) => {
+                  if (b.name === 'Godfred Godwin Consults') {
+                    changed = true;
+                    return { ...b, name: resolvedName };
+                  }
+                  return b;
+                },
+              );
+              if (changed) {
+                localStorage.setItem(storageKey, JSON.stringify(parsed));
               }
-              return b;
-            });
-            if (changed) {
-              localStorage.setItem(storageKey, JSON.stringify(parsed));
-              window.location.reload();
-              return;
             }
           }
+        } catch {
+          // ignore storage errors
         }
-      } catch {
-        // ignore storage errors
+      } catch (err) {
+        console.error('Auth sync error:', err);
+      } finally {
+        if (active) setAuthChecked(true);
       }
-
-      setAuthChecked(true);
     }
 
     syncAuth();
