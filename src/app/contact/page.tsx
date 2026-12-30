@@ -8,18 +8,55 @@ import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const FORMSPREE_ENDPOINT = 'https://formspree.io/f/xeaknbzy';
 
 export default function ContactPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [topic, setTopic] = useState('General enquiry');
   const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) return;
-    setSubmitted(true);
+
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const res = await fetch(FORMSPREE_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          topic,
+          message: message.trim(),
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        const msg =
+          data?.errors?.map((item: { message?: string }) => item.message).join(', ') ||
+          'Could not send your message. Please try again.';
+        setError(msg);
+        setSubmitting(false);
+        return;
+      }
+
+      setSubmitted(true);
+    } catch {
+      setError('Network error while sending your message. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -59,9 +96,9 @@ export default function ContactPage() {
                 <CheckCircle2 className="h-10 w-10 text-[#196d5b]" />
                 <h2 className="mt-4 text-2xl font-bold tracking-[-0.02em]">Message received</h2>
                 <p className="mt-2 max-w-md text-sm text-[#6b6b6b]">
-                  Thanks, <strong className="text-[#121010]">{name}</strong>. We logged your{' '}
-                  {topic.toLowerCase()} note for <strong className="text-[#121010]">{email}</strong>.
-                  (Preview mode — wire this form to your API or email provider in production.)
+                  Thanks, <strong className="text-[#121010]">{name}</strong>. We received your{' '}
+                  {topic.toLowerCase()} note and will reply to{' '}
+                  <strong className="text-[#121010]">{email}</strong>.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <button
@@ -70,6 +107,7 @@ export default function ContactPage() {
                       setName('');
                       setEmail('');
                       setMessage('');
+                      setError(null);
                       setSubmitted(false);
                     }}
                     className="rounded-full bg-[#121010] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#2a2727]"
@@ -85,12 +123,24 @@ export default function ContactPage() {
                 </div>
               </motion.div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form
+                action={FORMSPREE_ENDPOINT}
+                method="POST"
+                onSubmit={handleSubmit}
+                className="space-y-4"
+              >
+                {error && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+                    {error}
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <label className="grid gap-1.5 text-xs font-medium text-[#4a4a4a]">
                     Full name
                     <input
                       type="text"
+                      name="name"
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
@@ -102,6 +152,7 @@ export default function ContactPage() {
                     Email address
                     <input
                       type="email"
+                      name="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -114,6 +165,7 @@ export default function ContactPage() {
                 <label className="grid gap-1.5 text-xs font-medium text-[#4a4a4a]">
                   Topic
                   <select
+                    name="topic"
                     value={topic}
                     onChange={(e) => setTopic(e.target.value)}
                     className="min-h-11 rounded-xl border border-black/10 bg-white px-3.5 text-sm text-[#121010] outline-none transition-colors focus:border-[#8d79ff]"
@@ -128,6 +180,7 @@ export default function ContactPage() {
                 <label className="grid gap-1.5 text-xs font-medium text-[#4a4a4a]">
                   Message
                   <textarea
+                    name="message"
                     required
                     rows={5}
                     value={message}
@@ -141,10 +194,11 @@ export default function ContactPage() {
                   whileHover={{ y: -1, scale: 1.01 }}
                   whileTap={{ scale: 0.98 }}
                   type="submit"
-                  className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#f5d351] px-7 py-3 text-xs font-semibold text-[#121010] transition-colors hover:bg-[#ebca43]"
+                  disabled={submitting}
+                  className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#f5d351] px-7 py-3 text-xs font-semibold text-[#121010] transition-colors hover:bg-[#ebca43] disabled:opacity-60"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  Send message
+                  {submitting ? 'Sending...' : 'Send message'}
                 </motion.button>
               </form>
             )}
