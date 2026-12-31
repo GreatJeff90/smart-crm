@@ -39,62 +39,95 @@ export function Sidebar() {
   const groups = ['WORKSPACE', 'CAPTURE & GROWTH', 'MANAGEMENT'] as const;
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-10 hidden w-[236px] flex-col overflow-y-auto bg-[#112f32] px-[18px] py-6 text-[#c3d3d3] md:flex">
-      <div className="flex items-center gap-2.5 px-2 text-[19px] font-bold tracking-[-0.03em] text-white">
-        <div
-          className="grid h-9 w-[34px] place-items-center bg-[#d6f19b] text-xl font-bold text-[#163f37]"
-          style={{ clipPath: 'polygon(0 0,100% 0,100% 75%,75% 100%,0 100%)' }}
+    <aside className="fixed inset-y-0 left-0 z-10 hidden w-[236px] flex-col overflow-hidden bg-[#112f32] px-[16px] py-4 text-[#c3d3d3] md:flex">
+      <div className="flex items-center gap-2.5 px-1.5">
+        <svg
+          width={34}
+          height={34}
+          viewBox="0 0 64 64"
+          fill="none"
+          aria-hidden="true"
+          className="shrink-0 rounded-[10px] ring-1 ring-white/15"
         >
-          S
+          <rect x="4" y="4" width="56" height="56" rx="14" fill="#196d5b" />
+          <path
+            d="M22 14h16l8 8v28a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4Z"
+            fill="#d6f19b"
+          />
+          <path d="M38 14v8h8" stroke="#196d5b" strokeWidth="2.5" strokeLinejoin="round" />
+          <path
+            d="M24 30c2.2-2 4.4 2 6.6 0s4.4 2 6.6 0 2.8-1 4 0"
+            stroke="#112f32"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+          <path
+            d="M24 38c2.2-2 4.4 2 6.6 0s4.4 2 6.6 0 2.8-1 4 0"
+            stroke="#112f32"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+          <path
+            d="M24 46c2.2-1.8 4.4 1.8 6.6 0s4.4 1.8 6.6 0"
+            stroke="#112f32"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+        </svg>
+        <div className="min-w-0 leading-tight">
+          <div className="truncate text-[17px] font-bold tracking-[-0.03em] text-white">
+            Smart CRM
+          </div>
+          <div className="mt-0.5 text-[8.5px] tracking-[1.8px] text-[#88a5a8]">
+            MULTI-BRAND CRM
+          </div>
         </div>
-        <span>Smart CRM</span>
-      </div>
-      <div className="mb-4 ml-[52px] mt-1.5 text-[9px] tracking-[2px] text-[#88a5a8]">
-        MULTI-BRAND CRM
       </div>
 
-      {groups.map((group) => (
-        <div key={group}>
-          <small className="mb-2 mt-4 block px-3.5 text-[10px] tracking-[1.6px] text-[#6e999c]">
-            {group}
-          </small>
-          {NAV_ITEMS.filter((item) => item.group === group).map((item) => {
-            const Icon = ICON_MAP[item.key];
-            const active =
-              item.href === '/dashboard'
-                ? pathname === '/dashboard'
-                : pathname.startsWith(item.href);
+      <nav aria-label="Sidebar" className="mt-3 flex-1 space-y-2.5">
+        {groups.map((group) => (
+          <div key={group}>
+            <small className="mb-1 block px-3 text-[9.5px] tracking-[1.5px] text-[#6e999c]">
+              {group}
+            </small>
+            {NAV_ITEMS.filter((item) => item.group === group).map((item) => {
+              const Icon = ICON_MAP[item.key];
+              const active =
+                item.href === '/dashboard'
+                  ? pathname === '/dashboard'
+                  : pathname.startsWith(item.href);
 
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                className={`my-0.5 flex items-center gap-3 rounded-[7px] px-3.5 py-2.5 text-[13px] font-medium transition-colors ${
-                  active
-                    ? 'bg-[#24504f] text-[#e9f6db] shadow-[inset_3px_0_#cce99c]'
-                    : 'text-[#a9c1c2] hover:bg-[#214646] hover:text-white'
-                }`}
-              >
-                <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      ))}
+              return (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  className={`my-0.5 flex items-center gap-2.5 rounded-[7px] px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
+                    active
+                      ? 'bg-[#24504f] text-[#e9f6db] shadow-[inset_3px_0_#cce99c]'
+                      : 'text-[#a9c1c2] hover:bg-[#214646] hover:text-white'
+                  }`}
+                >
+                  <Icon className="h-[16px] w-[16px] shrink-0" strokeWidth={1.6} />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
 
-      <div className="mt-auto border-t border-[#345155] pt-4">
-        <div className="flex items-center gap-2.5">
+      <div className="border-t border-[#345155] pt-3">
+        <div className="flex items-center gap-2">
           <Link
             href="/dashboard/profile"
-            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[7px] p-1 transition-colors hover:bg-[#214646]"
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-[7px] p-1 transition-colors hover:bg-[#214646]"
           >
-            <div className="grid h-[33px] w-[33px] shrink-0 place-items-center rounded-full bg-[#e5efdf] text-[11px] font-semibold text-[#42604a]">
+            <div className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-[#e5efdf] text-[11px] font-semibold text-[#42604a]">
               {initials(db.profile.name)}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-xs font-medium text-white">{db.profile.name}</p>
-              <span className="block text-[10px] text-[#8ba5a8]">Workspace owner</span>
+              <p className="truncate text-[11.5px] font-medium text-white">{db.profile.name}</p>
+              <span className="block text-[9.5px] text-[#8ba5a8]">Workspace owner</span>
             </div>
           </Link>
           <Link

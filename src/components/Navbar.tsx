@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { Logo } from '@/components/ui/Logo';
 
 const NAV_LINKS = [
@@ -15,6 +16,34 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!active) return;
+      setIsAuthenticated(Boolean(session?.user));
+      setAuthChecked(true);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      setIsAuthenticated(Boolean(session?.user));
+      setAuthChecked(true);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const ctaHref = isAuthenticated ? '/dashboard' : '/login';
+  const ctaLabel = isAuthenticated ? 'Dashboard' : 'Log in';
 
   return (
     <header className="sticky top-0 z-40 px-4 pt-4 sm:px-6">
@@ -36,10 +65,14 @@ export function Navbar() {
         </nav>
 
         <Link
-          href="/login"
-          className="hidden rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#121010] transition-colors hover:bg-[#f5d351] md:inline-flex"
+          href={ctaHref}
+          className={`hidden rounded-full px-4 py-2 text-xs font-semibold transition-colors md:inline-flex ${
+            isAuthenticated
+              ? 'bg-[#d6f19b] text-[#121010] hover:bg-[#c8e882]'
+              : 'bg-white text-[#121010] hover:bg-[#f5d351]'
+          } ${!authChecked ? 'opacity-80' : ''}`}
         >
-          Log in
+          {ctaLabel}
         </Link>
 
         <button
@@ -66,11 +99,15 @@ export function Navbar() {
               </Link>
             ))}
             <Link
-              href="/login"
+              href={ctaHref}
               onClick={() => setOpen(false)}
-              className="mt-1 rounded-full bg-[#121010] px-4 py-2.5 text-center text-sm font-semibold text-white"
+              className={`mt-1 rounded-full px-4 py-2.5 text-center text-sm font-semibold ${
+                isAuthenticated
+                  ? 'bg-[#d6f19b] text-[#121010]'
+                  : 'bg-[#121010] text-white'
+              }`}
             >
-              Log in
+              {ctaLabel}
             </Link>
           </div>
         </div>
